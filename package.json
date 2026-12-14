@@ -1,0 +1,16 @@
+{
+  "name": "stomp-house-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "deploy": "wrangler deploy",
+    "core": "node e2e/core.mjs",
+    "bot": "node e2e/bot.mjs",
+    "play": "node e2e/play.mjs",
+    "check": "node e2e/core.mjs && node e2e/bot.mjs && node e2e/play.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
