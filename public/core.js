@@ -525,7 +525,7 @@ export function hitBoss(s, dmg, p) {
   if (p) p.stomps++;
   if (B.hp <= 0) {
     B.st = "dead"; B.t = 0; ev(s, "fanfare"); ev(s, "bossDead");
-    for (let i = 0; i < 16; i++) s.items.push({ t: "candy", x: -6 + s.rand() * 12, y: 6 + s.rand() * 4, z: 2 + s.rand() * 10, r: 0.3, ph: i, fall: true, vy: 0 });
+    for (let i = 0; i < 16; i++) s.items.push({ t: "candy", x: -6 + s.rand() * 12, y: 6 + s.rand() * 4, z: 2 + s.rand() * 10, r: 0.3, ph: s.rand() * 6, fall: true, vy: 0 });
     s.doorOpen = true;
     s.ents.forEach(e => { if (e.alive) killEnt(s, e, null, true); });
   } else if (B.st === "sweep" || B.st === "dive") { B.st = "rise"; B.t = 0; }

@@ -94,7 +94,7 @@ const MAP = [
 const SOLO = { l: ["KeyA", "ArrowLeft"], r: ["KeyD", "ArrowRight"], u: ["KeyW", "ArrowUp"], d: ["KeyS", "ArrowDown"],
   j: ["Space", "Enter", "ShiftRight", "KeyG", "Numpad0"], t: ["KeyF", "KeyE", "Slash", "Period", "ShiftLeft"] };
 addEventListener("keydown", e => {
-  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code) || (e.code === "Enter" && mode === "play")) e.preventDefault();
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code) || (mode === "play" && ["Enter", "Slash", "Period", "Quote"].includes(e.code))) e.preventDefault();
   if (e.repeat) return;
   KEYS.add(e.code); HIT.add(e.code); ac();
   if ((e.code === "Escape" || e.code === "KeyP") && (mode === "play" || mode === "pause")) togglePause();
@@ -558,7 +558,6 @@ function decorate(s, group, th) {
     }
   } else if (th === "attic") {
     for (let z = 6; z <= L + 1; z += 3) for (const sd of [-1, 1]) { const r = mesh(G.box, mat(0x4a3020), sd * 7.2, 5.4, -z, 0.3, 5, 0.3); r.rotation.z = sd * 0.95; group.add(r); }
-    group.add(mesh(G.box, mat(0x4a3020), 0, 7.6, -(L / 2 + 4), 0.4, 0.4, L - 4));
     group.add(mesh(G.cyl, basic(0xbfd0ff), 0, 3.4, -L - 0.3, 1.1, 0.1, 1.1).rotateX(Math.PI / 2));
     group.add(mesh(G.torus, mat(0x3a2414), 0, 3.4, -L - 0.25, 1.15, 1.15, 1.5));
     for (const [x, z, w, h] of [[-6.5, 12, 1.2, 0.9], [-5.6, 12.8, 0.8, 0.6], [6.5, 12.3, 1.3, 1.1]]) group.add(mesh(G.box, mat(0x8a6a3a), x, h / 2, -z, w, h, w * 0.9));
@@ -610,7 +609,7 @@ function sync(dt) {
   // heroes
   s.players.forEach((p, i) => {
     const w = world.players[i], m = w.m, u = m.userData;
-    m.visible = p.st !== "hidden" && !(p.inv > 0 && p.st === "play" && Math.floor(p.inv * 14) % 2);
+    m.visible = p.st !== "hidden" && !(p.inv > 0 && p.st === "play" && Math.floor(p.inv * 12) % 3 === 0); // blink while you can't be hurt
     m.position.set(p.x, p.y, -p.z);
     if (p.st === "play" && p.idle > 0.7) p.face = turn(p.face, Math.PI, Math.min(1, dt * 4));
     m.rotation.y = turn(m.rotation.y, yaw(p.face), Math.min(1, dt * 14));
@@ -626,9 +625,9 @@ function sync(dt) {
     if (p.st === "bubble") { m.rotation.z = Math.sin(t * 2 + i) * 0.2; m.scale.setScalar(0.8); } else { m.rotation.z = 0; m.scale.setScalar(1); }
     if (p.st === "play") placeShadow(w.shadow, p.x, p.y, p.z, 0.45); else w.shadow.visible = false;
     const L = world.lights[i];
-    L.position.set(p.x, p.y + 1.2, -p.z);
-    L.intensity = p.st === "hidden" ? 0 : s.def.dark ? (p.lantern ? 30 : 12) : (p.lantern ? 4 : 0);
-    L.distance = p.lantern ? 10 : 6;
+    L.position.set(p.x, p.y + 2.2, -(p.z - 1.2)); // up and a little toward the camera, so it lights faces, not just hats
+    L.intensity = p.st === "hidden" ? 0 : s.def.dark ? (p.lantern ? 13 : 6) : (p.lantern ? 2 : 0);
+    L.distance = p.lantern ? 12 : 8;
   });
   // baddies
   for (const [e, o] of world.ents) {
@@ -789,6 +788,7 @@ function makeThumbs() {
 }
 const thumb = (h, cls = "") => `<img class="${cls}" alt="" src="${thumbs[h.id] || ""}">`;
 function buildCards() {
+  makeThumbs();
   const wrap = $("cards"); wrap.innerHTML = "";
   S.players.forEach((p, i) => {
     const d = document.createElement("div"); d.className = "pcard p" + i; d.id = "card" + i;
@@ -815,7 +815,7 @@ function updateHUD() {
     const hearts = "♥".repeat(Math.max(0, p.st === "bubble" ? 0 : p.hearts)) + `<i>${"♥".repeat(C.HEARTS - Math.max(0, p.st === "bubble" ? 0 : p.hearts))}</i>` + (p.lantern ? " 🏮" : "");
     const h = c.querySelector(".hearts"); if (h._h !== hearts) { h.innerHTML = hearts; h._h = hearts; }
     c.querySelector(".candy").textContent = "🍬 × " + p.candy;
-    const tip = c.querySelector(".tip"), msg = p.st === "bubble" ? `Press ${popKey(i)} to pop out!` : p.st === "hidden" ? "Hiding! Step out when it's gone." : "";
+    const tip = c.querySelector(".tip"), msg = p.st === "bubble" ? `Press ${popKey(i)} to pop out!` : p.st === "hidden" ? "Hiding in a closet!" : "";
     tip.hidden = !msg; tip.textContent = msg;
   });
   // floating labels: player tags, signs, Tinker
@@ -827,6 +827,7 @@ function updateHUD() {
   const ban = $("banner");
   if (s.banner > 0) { ban.hidden = false; ban.style.opacity = Math.min(1, s.banner); $("bannerSmall").textContent = "DOOR " + (s.ri + 1); $("bannerBig").textContent = s.def.name; } else ban.hidden = true;
   $("hide").hidden = !(s.def.zoomer && s.zoom.st === "warn");
+  if (!$("hide").hidden) ban.hidden = true;
   const B = s.boss;
   $("bossbar").hidden = !(B && B.st !== "intro" && B.st !== "dead");
   if (B) $("bossHp").style.width = (100 * Math.max(0, B.hp) / B.max) + "%";
@@ -899,7 +900,7 @@ function togglePause() {
   if (mode === "play") { mode = "pause"; $("pauseKeys").innerHTML = S.players.map((p, i) => (NPLAYERS > 1 ? `<b>${p.hero.name}:</b> ` : "") + keysHTML(i)).join("<br><br>"); showOnly("pause"); }
   else if (mode === "pause") { mode = "play"; showOnly(null); last = performance.now(); }
 }
-function toMenu(id) { mode = "menu"; $("hud").hidden = true; $("hudBtns").hidden = true; showOnly(id); }
+function toMenu(id) { $("confetti").innerHTML = ""; mode = "menu"; $("hud").hidden = true; $("hudBtns").hidden = true; showOnly(id); }
 let doneAt = 0;
 function showDone() {
   mode = "done"; $("hud").hidden = true; $("hudBtns").hidden = true;
@@ -960,7 +961,7 @@ $("pauseBtn").onclick = () => { $("pauseBtn").blur(); togglePause(); };
 $("muteBtn").onclick = () => { muted = !muted; $("muteBtn").textContent = muted ? "🔇 Sound" : "🔊 Sound"; $("muteBtn").blur(); };
 $("nextDoor").onclick = () => startRoom(S.ri + 1);
 $("doneDoors").onclick = () => { buildDoors(); toMenu("doorsScr"); };
-$("doneTitleBtn").onclick = () => showTitle();
+$("doneTitleBtn").onclick = () => { $("confetti").innerHTML = ""; showTitle(); };
 document.addEventListener("click", e => { if (e.target.closest("button") && mode === "play") e.target.closest("button").blur(); });
 
 // ---------------------------------------------------------------- the loop
